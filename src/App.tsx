@@ -74,22 +74,22 @@ function formatUsd(n: number): string {
 function AegisLogo() {
   return (
     <svg width="38" height="38" viewBox="0 0 40 40" fill="none" aria-hidden="true">
-      <rect width="40" height="40" rx="10" fill="#101412" />
-      <rect x="0.75" y="0.75" width="38.5" height="38.5" rx="9.25" stroke="#2d3732" strokeWidth="1.5" />
+      <rect width="40" height="40" rx="10" fill="#190800" />
+      <rect x="0.75" y="0.75" width="38.5" height="38.5" rx="9.25" stroke="#341609" strokeWidth="1.5" />
       <path
         d="M20 6.5L31 11.2V19.6C31 26.4 26.3 31.8 20 34C13.7 31.8 9 26.4 9 19.6V11.2L20 6.5Z"
-        stroke="#c8f560"
-        strokeWidth="1.75"
+        stroke="#FD4C00"
+        strokeWidth="1.8"
         strokeLinejoin="round"
-        fill="rgba(200, 245, 96, 0.08)"
+        fill="rgba(253, 76, 0, 0.14)"
       />
       <path
         d="M20 12L25.5 23.5H14.5L20 12Z"
-        stroke="#f3f4ef"
+        stroke="#EFE4D2"
         strokeWidth="1.6"
         strokeLinejoin="round"
       />
-      <circle cx="20" cy="20.5" r="2" fill="#c8f560" />
+      <circle cx="20" cy="20.5" r="2" fill="#FD4C00" />
     </svg>
   );
 }
