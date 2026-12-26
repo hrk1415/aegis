@@ -1,0 +1,376 @@
+import { useEffect, useState } from "react";
+import {
+  ArrowLeftRight,
+  CheckCircle2,
+  Copy,
+  FileCode2,
+  Landmark,
+  RefreshCw,
+  ShieldCheck,
+  WalletCards,
+} from "lucide-react";
+
+type TabId = "credit" | "solvency" | "escrow";
+
+interface CommonProof {
+  mode: "primus-network" | "local";
+  modeLabel: string;
+  attestorAddress: string;
+  attestedAt: string;
+  verification: { valid: boolean; signer: string | null };
+  attestation: { data: string; timestamp: number; request: { url: string } };
+  onchain: {
+    contractName: string;
+    contractSource: string;
+    functionName: string;
+    calldata: string;
+  };
+}
+
+interface CreditResponse extends CommonProof {
+  collateral: { symbol: string; name: string; priceUsd: number; confidence: number };
+  credit: {
+    tier: string;
+    creditLimitUsd: number;
+    collateralRatioPct: number;
+    commitment: string;
+  };
+}
+
+interface SolvencyResponse extends CommonProof {
+  solvency: {
+    asset: string;
+    exchange: string;
+    usdPrice: number;
+    volume24h: number;
+    reservesUnits: number;
+    liabilitiesUnits: number;
+    reserveUsd: number;
+    liabilityUsd: number;
+    backingRatioPct: number;
+    status: string;
+  };
+}
+
+interface EscrowResponse extends CommonProof {
+  settlement: {
+    pair: string;
+    rate: number;
+    ecbDate: string;
+    notionalUsd: number;
+    settledAmount: number;
+    eligibleForRelease: boolean;
+  };
+}
+
+function shortHex(v: string): string {
+  if (v.length <= 16) return v;
+  return `${v.slice(0, 8)}...${v.slice(-6)}`;
+}
+
+function formatUsd(n: number): string {
+  return n.toLocaleString("en-US", { style: "currency", currency: "USD", maximumFractionDigits: 0 });
+}
+
+export default function App() {
+  const [tab, setTab] = useState<TabId>("credit");
+  const [token, setToken] = useState("weth");
+  const [asset, setAsset] = useState("bitcoin");
+  const [currency, setCurrency] = useState("EUR");
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [copied, setCopied] = useState(false);
+
+  const [creditData, setCreditData] = useState<CreditResponse | null>(null);
+  const [solvencyData, setSolvencyData] = useState<SolvencyResponse | null>(null);
+  const [escrowData, setEscrowData] = useState<EscrowResponse | null>(null);
+
+  async function runQuery(activeTab: TabId, overrideVal?: string) {
+    setLoading(true);
+    setError(null);
+    setCopied(false);
+    try {
+      const t = activeTab === "credit" ? (overrideVal ?? token) : token;
+      const a = activeTab === "solvency" ? (overrideVal ?? asset) : asset;
+      const c = activeTab === "escrow" ? (overrideVal ?? currency) : currency;
+      const endpoint =
+        activeTab === "credit"
+          ? `/api/primus/credit?token=${encodeURIComponent(t)}`
+          : activeTab === "solvency"
+            ? `/api/primus/solvency?asset=${encodeURIComponent(a)}`
+            : `/api/primus/escrow?currency=${encodeURIComponent(c)}`;
+      const res = await fetch(endpoint);
+      const json = await res.json();
+      if (!res.ok) {
+        throw new Error(json?.error?.message ?? `HTTP ${res.status}`);
+      }
+      if (activeTab === "credit") setCreditData(json);
+      else if (activeTab === "solvency") setSolvencyData(json);
+      else setEscrowData(json);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Attestation failed.");
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  useEffect(() => {
+    if (tab === "credit" && !creditData) void runQuery("credit");
+    if (tab === "solvency" && !solvencyData) void runQuery("solvency");
+    if (tab === "escrow" && !escrowData) void runQuery("escrow");
+  }, [tab]);
+
+  const activeProof: CommonProof | null =
+    tab === "credit" ? creditData : tab === "solvency" ? solvencyData : escrowData;
+
+  async function copyCalldata() {
+    if (!activeProof) return;
+    await navigator.clipboard.writeText(activeProof.onchain.calldata);
+    setCopied(true);
+    setTimeout(() => setCopied(false), 1800);
+  }
+
+  return (
+    <div className="page">
+      <header className="topbar">
+        <div className="brand">
+          <div className="brand-mark">AE</div>
+          <div>
+            <div className="brand-name">Aegis</div>
+            <div className="brand-sub">Zero-Knowledge Solvency &amp; Credit Shield</div>
+          </div>
+        </div>
+        <span className="pill">
+          <ShieldCheck size={15} />
+          {activeProof?.mode === "primus-network" ? "Primus Network (MPC-TLS)" : "MPC-TLS · Local Demo Attestor"}
+        </span>
+      </header>
+
+      <section className="hero">
+        <div className="eyebrow">DeFiLlama Underwriting · Kraken Solvency · ECB FX Settlement</div>
+        <h1>Confidential institutional finance, verified on-chain.</h1>
+        <p>
+          Aegis combines Primus MPC-TLS, client-side zkTLS helpers, and Solidity on-chain
+          verifiers (IPrimusZKTLS) across three real-world institutional workflows.
+        </p>
+      </section>
+
+      <nav className="tabs" aria-label="Aegis Modules">
+        <button
+          type="button"
+          className={`tab ${tab === "credit" ? "is-active" : ""}`}
+          onClick={() => setTab("credit")}
+        >
+          <WalletCards size={16} />
+          1. zkCredit Underwriting
+        </button>
+        <button
+          type="button"
+          className={`tab ${tab === "solvency" ? "is-active" : ""}`}
+          onClick={() => setTab("solvency")}
+        >
+          <Landmark size={16} />
+          2. Kraken Solvency
+        </button>
+        <button
+          type="button"
+          className={`tab ${tab === "escrow" ? "is-active" : ""}`}
+          onClick={() => setTab("escrow")}
+        >
+          <ArrowLeftRight size={16} />
+          3. ECB FX Settlement
+        </button>
+      </nav>
+
+      <main className="card">
+        {tab === "credit" && (
+          <div className="form-row">
+            {(["weth", "wbtc", "usdc", "link"] as const).map((t) => (
+              <button
+                key={t}
+                type="button"
+                className={`btn ${token === t ? "" : "btn-ghost"}`}
+                onClick={() => {
+                  setToken(t);
+                  void runQuery("credit", t);
+                }}
+                disabled={loading}
+              >
+                {t.toUpperCase()}
+              </button>
+            ))}
+            <button className="btn btn-ghost" type="button" onClick={() => void runQuery("credit")} disabled={loading}>
+              <RefreshCw size={15} className={loading ? "spin" : ""} />
+              Re-attest Collateral
+            </button>
+          </div>
+        )}
+
+        {tab === "solvency" && (
+          <div className="form-row">
+            {(["bitcoin", "ethereum", "solana"] as const).map((a) => (
+              <button
+                key={a}
+                type="button"
+                className={`btn ${asset === a ? "" : "btn-ghost"}`}
+                onClick={() => {
+                  setAsset(a);
+                  void runQuery("solvency", a);
+                }}
+                disabled={loading}
+              >
+                {a.toUpperCase()} Reserve
+              </button>
+            ))}
+            <button className="btn btn-ghost" type="button" onClick={() => void runQuery("solvency")} disabled={loading}>
+              <RefreshCw size={15} className={loading ? "spin" : ""} />
+              Re-attest Solvency
+            </button>
+          </div>
+        )}
+
+        {tab === "escrow" && (
+          <div className="form-row">
+            {(["EUR", "GBP", "JPY", "CHF", "CAD"] as const).map((c) => (
+              <button
+                key={c}
+                type="button"
+                className={`btn ${currency === c ? "" : "btn-ghost"}`}
+                onClick={() => {
+                  setCurrency(c);
+                  void runQuery("escrow", c);
+                }}
+                disabled={loading}
+              >
+                USD/{c}
+              </button>
+            ))}
+            <button className="btn btn-ghost" type="button" onClick={() => void runQuery("escrow")} disabled={loading}>
+              <RefreshCw size={15} className={loading ? "spin" : ""} />
+              Attest FX Settlement
+            </button>
+          </div>
+        )}
+
+        {error && <div className="error-box">{error}</div>}
+
+        {tab === "credit" && creditData && (
+          <div className="metrics">
+            <div className="metric">
+              <div className="metric-label">Underwriting Tier</div>
+              <div className="metric-value">{creditData.credit.tier}</div>
+              <div className="metric-sub">
+                {creditData.collateral.symbol} · Conf {(creditData.collateral.confidence * 100).toFixed(0)}%
+              </div>
+            </div>
+            <div className="metric">
+              <div className="metric-label">Credit Line</div>
+              <div className="metric-value">{formatUsd(creditData.credit.creditLimitUsd)}</div>
+              <div className="metric-sub">{creditData.credit.collateralRatioPct}% collateral ratio</div>
+            </div>
+            <div className="metric">
+              <div className="metric-label">Blinded Commitment</div>
+              <div className="metric-value">{shortHex(creditData.credit.commitment)}</div>
+              <div className="metric-sub">DeFiLlama Confidence Proof</div>
+            </div>
+          </div>
+        )}
+
+        {tab === "solvency" && solvencyData && (
+          <div className="metrics">
+            <div className="metric">
+              <div className="metric-label">Solvency Status</div>
+              <div className="metric-value">{solvencyData.solvency.status}</div>
+              <div className="metric-sub">{solvencyData.solvency.backingRatioPct}% backed · Kraken</div>
+            </div>
+            <div className="metric">
+              <div className="metric-label">Verified Reserves</div>
+              <div className="metric-value">{formatUsd(solvencyData.solvency.reserveUsd)}</div>
+              <div className="metric-sub">
+                {solvencyData.solvency.reservesUnits} {solvencyData.solvency.asset}
+              </div>
+            </div>
+            <div className="metric">
+              <div className="metric-label">Liabilities</div>
+              <div className="metric-value">{formatUsd(solvencyData.solvency.liabilityUsd)}</div>
+              <div className="metric-sub">
+                {solvencyData.solvency.liabilitiesUnits} {solvencyData.solvency.asset}
+              </div>
+            </div>
+          </div>
+        )}
+
+        {tab === "escrow" && escrowData && (
+          <div className="metrics">
+            <div className="metric">
+              <div className="metric-label">ECB FX Rate</div>
+              <div className="metric-value">{escrowData.settlement.rate}</div>
+              <div className="metric-sub">{escrowData.settlement.pair} · {escrowData.settlement.ecbDate}</div>
+            </div>
+            <div className="metric">
+              <div className="metric-label">Settled Payout</div>
+              <div className="metric-value">
+                {escrowData.settlement.settledAmount.toLocaleString("en-US")} {currency}
+              </div>
+              <div className="metric-sub">From {formatUsd(escrowData.settlement.notionalUsd)}</div>
+            </div>
+            <div className="metric">
+              <div className="metric-label">Escrow Status</div>
+              <div className="metric-value">
+                {escrowData.settlement.eligibleForRelease ? "READY TO SETTLE" : "PENDING"}
+              </div>
+              <div className="metric-sub">Sealed by Primus zkTLS</div>
+            </div>
+          </div>
+        )}
+
+        {activeProof && (
+          <section className="proof-box">
+            <div className="proof-head">
+              <span className="pill">
+                <CheckCircle2 size={14} />
+                {activeProof.verification.valid ? "Verified by Primus zkTLS" : "Verification failed"}
+              </span>
+              <button type="button" className="btn btn-ghost" onClick={() => void copyCalldata()}>
+                <Copy size={14} />
+                {copied ? "Copied Calldata!" : "Copy EVM Calldata"}
+              </button>
+            </div>
+
+            <dl className="proof-grid">
+              <div>
+                <dt>Attestor</dt>
+                <dd>{shortHex(activeProof.attestorAddress)}</dd>
+              </div>
+              <div>
+                <dt>Contract Call</dt>
+                <dd>
+                  <FileCode2 size={12} style={{ display: "inline", marginRight: 4 }} />
+                  {activeProof.onchain.functionName}()
+                </dd>
+              </div>
+              <div>
+                <dt>Mode</dt>
+                <dd>{activeProof.mode === "primus-network" ? "Primus Network" : "Local Demo"}</dd>
+              </div>
+            </dl>
+
+            <details>
+              <summary>Inspect Attested JSON &amp; Solidity Calldata</summary>
+              <pre>{JSON.stringify(JSON.parse(activeProof.attestation.data), null, 2)}</pre>
+              <pre>{activeProof.onchain.calldata}</pre>
+            </details>
+          </section>
+        )}
+      </main>
+
+      <footer className="footnote">
+        <span>Aegis — Built on Primus zkTLS (MPC-TLS + zktls-js-sdk + zktls-contracts).</span>
+        <span>
+          X: <a href="https://x.com/hasinur1995" target="_blank" rel="noreferrer noopener">@hasinur1995</a> ·
+          GitHub: <a href="https://github.com/hrk1415" target="_blank" rel="noreferrer noopener">github.com/hrk1415</a>
+        </span>
+      </footer>
+    </div>
+  );
+}
