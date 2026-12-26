@@ -6,7 +6,6 @@ import {
   FileCode2,
   Landmark,
   RefreshCw,
-  ShieldCheck,
   WalletCards,
 } from "lucide-react";
 
@@ -134,24 +133,26 @@ export default function App() {
     <div className="page">
       <header className="topbar">
         <div className="brand">
-          <div className="brand-mark">AE</div>
+          <div className="brand-mark">A</div>
           <div>
             <div className="brand-name">Aegis</div>
             <div className="brand-sub">Zero Knowledge Solvency &amp; Credit Shield</div>
           </div>
         </div>
         <span className="pill">
-          <ShieldCheck size={15} />
+          <span className="pill-dot" aria-hidden="true" />
           {activeProof?.mode === "primus-network" ? "Primus Network (MPC TLS)" : "MPC TLS · Local Demo Attestor"}
         </span>
       </header>
 
       <section className="hero">
         <div className="eyebrow">DeFiLlama Underwriting · Kraken Solvency · ECB FX Settlement</div>
-        <h1>Confidential institutional finance, verified onchain.</h1>
+        <h1>
+          Confidential finance, <em>verified onchain.</em>
+        </h1>
         <p>
-          Aegis combines Primus MPC TLS, browser zkTLS helpers, and Solidity onchain
-          verifiers (IPrimusZKTLS) across three institutional workflows.
+          Aegis pairs Primus MPC TLS, browser zkTLS helpers, and Solidity onchain verifiers
+          (IPrimusZKTLS) into one quiet institutional desk.
         </p>
       </section>
 
@@ -161,7 +162,7 @@ export default function App() {
           className={`tab ${tab === "credit" ? "is-active" : ""}`}
           onClick={() => setTab("credit")}
         >
-          <WalletCards size={16} />
+          <WalletCards size={15} />
           1. zkCredit Underwriting
         </button>
         <button
@@ -169,7 +170,7 @@ export default function App() {
           className={`tab ${tab === "solvency" ? "is-active" : ""}`}
           onClick={() => setTab("solvency")}
         >
-          <Landmark size={16} />
+          <Landmark size={15} />
           2. Kraken Solvency
         </button>
         <button
@@ -177,7 +178,7 @@ export default function App() {
           className={`tab ${tab === "escrow" ? "is-active" : ""}`}
           onClick={() => setTab("escrow")}
         >
-          <ArrowLeftRight size={16} />
+          <ArrowLeftRight size={15} />
           3. ECB FX Settlement
         </button>
       </nav>
@@ -185,22 +186,24 @@ export default function App() {
       <main className="card">
         {tab === "credit" && (
           <div className="form-row">
-            {(["weth", "wbtc", "usdc", "link"] as const).map((t) => (
-              <button
-                key={t}
-                type="button"
-                className={`btn ${token === t ? "" : "btn-ghost"}`}
-                onClick={() => {
-                  setToken(t);
-                  void runQuery("credit", t);
-                }}
-                disabled={loading}
-              >
-                {t.toUpperCase()}
-              </button>
-            ))}
+            <div className="chip-group">
+              {(["weth", "wbtc", "usdc", "link"] as const).map((t) => (
+                <button
+                  key={t}
+                  type="button"
+                  className={`btn ${token === t ? "" : "btn-ghost"}`}
+                  onClick={() => {
+                    setToken(t);
+                    void runQuery("credit", t);
+                  }}
+                  disabled={loading}
+                >
+                  {t.toUpperCase()}
+                </button>
+              ))}
+            </div>
             <button className="btn btn-ghost" type="button" onClick={() => void runQuery("credit")} disabled={loading}>
-              <RefreshCw size={15} className={loading ? "spin" : ""} />
+              <RefreshCw size={14} className={loading ? "spin" : ""} />
               Refresh Collateral
             </button>
           </div>
@@ -208,22 +211,24 @@ export default function App() {
 
         {tab === "solvency" && (
           <div className="form-row">
-            {(["bitcoin", "ethereum", "solana"] as const).map((a) => (
-              <button
-                key={a}
-                type="button"
-                className={`btn ${asset === a ? "" : "btn-ghost"}`}
-                onClick={() => {
-                  setAsset(a);
-                  void runQuery("solvency", a);
-                }}
-                disabled={loading}
-              >
-                {a.toUpperCase()} Reserve
-              </button>
-            ))}
+            <div className="chip-group">
+              {(["bitcoin", "ethereum", "solana"] as const).map((a) => (
+                <button
+                  key={a}
+                  type="button"
+                  className={`btn ${asset === a ? "" : "btn-ghost"}`}
+                  onClick={() => {
+                    setAsset(a);
+                    void runQuery("solvency", a);
+                  }}
+                  disabled={loading}
+                >
+                  {a.toUpperCase()} Reserve
+                </button>
+              ))}
+            </div>
             <button className="btn btn-ghost" type="button" onClick={() => void runQuery("solvency")} disabled={loading}>
-              <RefreshCw size={15} className={loading ? "spin" : ""} />
+              <RefreshCw size={14} className={loading ? "spin" : ""} />
               Refresh Solvency
             </button>
           </div>
@@ -231,22 +236,24 @@ export default function App() {
 
         {tab === "escrow" && (
           <div className="form-row">
-            {(["EUR", "GBP", "JPY", "CHF", "CAD"] as const).map((c) => (
-              <button
-                key={c}
-                type="button"
-                className={`btn ${currency === c ? "" : "btn-ghost"}`}
-                onClick={() => {
-                  setCurrency(c);
-                  void runQuery("escrow", c);
-                }}
-                disabled={loading}
-              >
-                USD/{c}
-              </button>
-            ))}
+            <div className="chip-group">
+              {(["EUR", "GBP", "JPY", "CHF", "CAD"] as const).map((c) => (
+                <button
+                  key={c}
+                  type="button"
+                  className={`btn ${currency === c ? "" : "btn-ghost"}`}
+                  onClick={() => {
+                    setCurrency(c);
+                    void runQuery("escrow", c);
+                  }}
+                  disabled={loading}
+                >
+                  USD/{c}
+                </button>
+              ))}
+            </div>
             <button className="btn btn-ghost" type="button" onClick={() => void runQuery("escrow")} disabled={loading}>
-              <RefreshCw size={15} className={loading ? "spin" : ""} />
+              <RefreshCw size={14} className={loading ? "spin" : ""} />
               Attest FX Settlement
             </button>
           </div>
@@ -327,8 +334,8 @@ export default function App() {
         {activeProof && (
           <section className="proof-box">
             <div className="proof-head">
-              <span className="pill">
-                <CheckCircle2 size={14} />
+              <span className="verified-tag">
+                <CheckCircle2 size={15} />
                 {activeProof.verification.valid ? "Verified by Primus zkTLS" : "Verification failed"}
               </span>
               <button type="button" className="btn btn-ghost" onClick={() => void copyCalldata()}>
