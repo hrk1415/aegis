@@ -137,21 +137,21 @@ export default function App() {
           <div className="brand-mark">AE</div>
           <div>
             <div className="brand-name">Aegis</div>
-            <div className="brand-sub">Zero-Knowledge Solvency &amp; Credit Shield</div>
+            <div className="brand-sub">Zero Knowledge Solvency &amp; Credit Shield</div>
           </div>
         </div>
         <span className="pill">
           <ShieldCheck size={15} />
-          {activeProof?.mode === "primus-network" ? "Primus Network (MPC-TLS)" : "MPC-TLS · Local Demo Attestor"}
+          {activeProof?.mode === "primus-network" ? "Primus Network (MPC TLS)" : "MPC TLS · Local Demo Attestor"}
         </span>
       </header>
 
       <section className="hero">
         <div className="eyebrow">DeFiLlama Underwriting · Kraken Solvency · ECB FX Settlement</div>
-        <h1>Confidential institutional finance, verified on-chain.</h1>
+        <h1>Confidential institutional finance, verified onchain.</h1>
         <p>
-          Aegis combines Primus MPC-TLS, client-side zkTLS helpers, and Solidity on-chain
-          verifiers (IPrimusZKTLS) across three real-world institutional workflows.
+          Aegis combines Primus MPC TLS, browser zkTLS helpers, and Solidity onchain
+          verifiers (IPrimusZKTLS) across three institutional workflows.
         </p>
       </section>
 
@@ -201,7 +201,7 @@ export default function App() {
             ))}
             <button className="btn btn-ghost" type="button" onClick={() => void runQuery("credit")} disabled={loading}>
               <RefreshCw size={15} className={loading ? "spin" : ""} />
-              Re-attest Collateral
+              Refresh Collateral
             </button>
           </div>
         )}
@@ -224,7 +224,7 @@ export default function App() {
             ))}
             <button className="btn btn-ghost" type="button" onClick={() => void runQuery("solvency")} disabled={loading}>
               <RefreshCw size={15} className={loading ? "spin" : ""} />
-              Re-attest Solvency
+              Refresh Solvency
             </button>
           </div>
         )}
@@ -365,7 +365,7 @@ export default function App() {
       </main>
 
       <footer className="footnote">
-        <span>Aegis — Built on Primus zkTLS (MPC-TLS + zktls-js-sdk + zktls-contracts).</span>
+        <span>Aegis · Built on Primus zkTLS (MPC TLS + zkTLS JS SDK + zkTLS Contracts).</span>
         <span>
           X: <a href="https://x.com/hasinur1995" target="_blank" rel="noreferrer noopener">@hasinur1995</a> ·
           GitHub: <a href="https://github.com/hrk1415" target="_blank" rel="noreferrer noopener">github.com/hrk1415</a>
