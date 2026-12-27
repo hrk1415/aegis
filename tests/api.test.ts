@@ -2,7 +2,8 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { createServer, type Server } from "node:http";
 import type { AddressInfo } from "node:net";
 import { COLLATERAL_TOKENS, computeInstitutionalTier, createPrimusServer } from "../server/api";
-import { PrimusService } from "../server/primus";
+import { encodeAttestation, evaluateConditions, PrimusService, verifyPrimusAttestation } from "../server/primus";
+import { utils } from "ethers";
 
 const FIXED_NOW = 1_767_268_800_000;
 let fixture: Server;
@@ -108,5 +109,47 @@ describe("Aegis institutional API", () => {
     expect(body.settlement.eligibleForRelease).toBe(true);
     expect(body.settlement.settledAmount).toBe(93500);
     expect(body.onchain.functionName).toBe("releaseMilestoneEscrow");
+  });
+
+  it("verifies Primus Network style REVEAL_STRING and JSONPath condition fields", () => {
+    const signingKey = new utils.SigningKey(utils.keccak256(utils.toUtf8Bytes("primus-network-shape-test")));
+    const signer = utils.computeAddress(signingKey.publicKey);
+    const attestation = {
+      recipient: "0x00000000000000000000000000000000000000aa",
+      request: {
+        url: "https://api.frankfurter.dev/v1/latest?from=USD&to=EUR",
+        header: "{}",
+        method: "GET",
+        body: "",
+      },
+      reponseResolve: [
+        { keyName: "date", parseType: "json", parsePath: "$.date" },
+        { keyName: "rate", parseType: "json", parsePath: "$.rates.EUR" },
+      ],
+      data: JSON.stringify({ date: "2026-12-24", rate: "0.935" }),
+      attConditions: JSON.stringify([
+        [
+          { field: "$.date", op: "REVEAL_STRING", value: "" },
+          { field: "$.rates.EUR", op: ">", value: "0" },
+        ],
+      ]),
+      timestamp: FIXED_NOW,
+      additionParams: JSON.stringify({ app: "aegis" }),
+      signatures: [] as string[],
+    };
+    attestation.signatures = [utils.joinSignature(signingKey.signDigest(encodeAttestation(attestation)))];
+
+    const result = verifyPrimusAttestation(attestation, [{ address: signer, kind: "primus-network" }]);
+    expect(result.valid).toBe(true);
+    expect(result.signerKind).toBe("primus-network");
+    expect(result.problems).toEqual([]);
+
+    const bad = evaluateConditions(
+      { date: "2026-12-24", rate: "0" },
+      attestation.attConditions,
+      attestation.reponseResolve,
+    );
+    expect(bad.ok).toBe(false);
+    expect(bad.problems).toContain('Condition not met: $.rates.EUR > "0"');
   });
 });
