@@ -101,6 +101,16 @@ function normalizeRecipient(raw: string | null): string {
 export function createPrimusApiHandler(options: PrimusApiHandlerOptions = {}): PrimusApiHandler {
   const primus = options.primus ?? createPrimusServiceFromEnv("aegis");
   const now = options.now ?? (() => Date.now());
+  const CACHE_TTL_MS = 30_000;
+  const responseCache = new Map<string, { expiresAt: number; payload: unknown }>();
+  function getCached(key: string): unknown | null {
+    const entry = responseCache.get(key);
+    if (entry && entry.expiresAt > now()) return entry.payload;
+    return null;
+  }
+  function setCached(key: string, payload: unknown): void {
+    responseCache.set(key, { expiresAt: now() + CACHE_TTL_MS, payload });
+  }
   const llamaUrl =
     options.llamaUrl ?? ((key: string) => `https://coins.llama.fi/prices/current/${key}`);
   const krakenUrl =
@@ -155,6 +165,13 @@ export function createPrimusApiHandler(options: PrimusApiHandlerOptions = {}): P
         return;
       }
 
+      const cacheKey = `credit:${token.id}:${recipient}`;
+      const hit = getCached(cacheKey);
+      if (hit) {
+        sendJson(res, 200, hit);
+        return;
+      }
+
       try {
         const outcome = await primus.attest({
           request: {
@@ -177,13 +194,15 @@ export function createPrimusApiHandler(options: PrimusApiHandlerOptions = {}): P
         const credit = computeInstitutionalTier(token.symbol, priceUsd, confidence);
         const onchain = encodeVaultCalldata(outcome.attestation, "verifyCreditTier");
 
-        sendJson(res, 200, {
+        const body = {
           ok: true,
           module: "zkCredit",
           collateral: { symbol: token.symbol, name: token.name, priceUsd, confidence },
           credit,
           ...presentOutcome(outcome, onchain),
-        });
+        };
+        setCached(cacheKey, body);
+        sendJson(res, 200, body);
       } catch (error) {
         sendJson(res, 502, {
           error: {
@@ -204,6 +223,12 @@ export function createPrimusApiHandler(options: PrimusApiHandlerOptions = {}): P
       const asset = KRAKEN_ASSETS[assetKey];
       if (!asset) {
         sendJson(res, 404, { error: { code: "unknown_asset", message: "Supported assets: bitcoin, ethereum, solana." } });
+        return;
+      }
+      const cacheKey = `solvency:${asset.id}`;
+      const hit = getCached(cacheKey);
+      if (hit) {
+        sendJson(res, 200, hit);
         return;
       }
       try {
@@ -229,7 +254,7 @@ export function createPrimusApiHandler(options: PrimusApiHandlerOptions = {}): P
         const ratioPct = Math.round((asset.reserves / asset.liabilities) * 1000) / 10;
         const onchain = encodeVaultCalldata(outcome.attestation, "logSolvencyProof");
 
-        sendJson(res, 200, {
+        const body = {
           ok: true,
           module: "ReserveGuard",
           solvency: {
@@ -245,7 +270,9 @@ export function createPrimusApiHandler(options: PrimusApiHandlerOptions = {}): P
             status: ratioPct >= 100 ? "SOLVENT" : "UNDERCOLLATERALIZED",
           },
           ...presentOutcome(outcome, onchain),
-        });
+        };
+        setCached(cacheKey, body);
+        sendJson(res, 200, body);
       } catch (error) {
         sendJson(res, 502, {
           error: {
@@ -275,6 +302,13 @@ export function createPrimusApiHandler(options: PrimusApiHandlerOptions = {}): P
         return;
       }
 
+      const cacheKey = `escrow:${currency}:${recipient}`;
+      const hit = getCached(cacheKey);
+      if (hit) {
+        sendJson(res, 200, hit);
+        return;
+      }
+
       try {
         const outcome = await primus.attest({
           request: {
@@ -294,7 +328,7 @@ export function createPrimusApiHandler(options: PrimusApiHandlerOptions = {}): P
         const rate = Number(parsed.rate ?? 0);
         const onchain = encodeVaultCalldata(outcome.attestation, "releaseMilestoneEscrow");
 
-        sendJson(res, 200, {
+        const body = {
           ok: true,
           module: "ProofEscrow",
           settlement: {
@@ -306,7 +340,9 @@ export function createPrimusApiHandler(options: PrimusApiHandlerOptions = {}): P
             eligibleForRelease: rate > 0,
           },
           ...presentOutcome(outcome, onchain),
-        });
+        };
+        setCached(cacheKey, body);
+        sendJson(res, 200, body);
       } catch (error) {
         sendJson(res, 502, {
           error: {

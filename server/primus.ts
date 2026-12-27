@@ -752,6 +752,7 @@ export class PrimusService {
   readonly strict: boolean;
   readonly algoMode: AlgoMode;
   readonly attMode: AttModeType;
+  readonly timeoutMs: number;
   private readonly appId?: string;
   private readonly appSecret?: string;
   private readonly local: LocalAttestor;
@@ -780,6 +781,7 @@ export class PrimusService {
     this.strict = options.strict ?? false;
     this.algoMode = options.algoMode ?? "wasm";
     this.attMode = options.attMode ?? "mpctls";
+    this.timeoutMs = options.timeoutMs ?? DEFAULT_TIMEOUT_MS;
     this.now = options.now ?? (() => Date.now());
     this.local = new LocalAttestor({
       scope: options.scope,
@@ -867,8 +869,19 @@ export class PrimusService {
       if (Object.keys(input.additionParams).length > 0 && typeof attRequest.setAdditionParams === "function") {
         attRequest.setAdditionParams(JSON.stringify(input.additionParams));
       }
-      const timeout = Math.max(5_000, Math.min(input.timeoutMs, 120_000));
-      const raw = await sdk.startAttestation(attRequest, { timeout });
+      const timeout = Math.max(5_000, Math.min(input.timeoutMs, this.timeoutMs, 120_000));
+      let hardTimer: ReturnType<typeof setTimeout> | undefined;
+      const raw = await Promise.race([
+        sdk.startAttestation(attRequest, { timeout }),
+        new Promise<never>((_resolve, reject) => {
+          hardTimer = setTimeout(
+            () => reject(new Error(`Primus Network attestation timed out after ${Math.round(timeout / 1000)}s`)),
+            timeout + 1_500,
+          );
+        }),
+      ]).finally(() => {
+        if (hardTimer) clearTimeout(hardTimer);
+      });
       const attestation = normalizeSdkAttestation(raw, input);
       if (typeof sdk.verifyAttestation === "function" && !sdk.verifyAttestation(attestation)) {
         throw new Error("Primus SDK could not verify the returned attestation");
@@ -1003,7 +1016,12 @@ export function createPrimusServiceFromEnv(
     strict: env.PRIMUS_STRICT === "1" || env.PRIMUS_STRICT?.toLowerCase() === "true",
     algoMode,
     attMode,
-    timeoutMs: Number.isFinite(timeout) && timeout > 0 ? timeout : undefined,
+    timeoutMs:
+      Number.isFinite(timeout) && timeout > 0
+        ? timeout
+        : env.VERCEL
+          ? 18_000
+          : DEFAULT_TIMEOUT_MS,
     ...overrides,
   });
 }

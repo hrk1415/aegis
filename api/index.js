@@ -570,6 +570,7 @@ var PrimusService = class {
   strict;
   algoMode;
   attMode;
+  timeoutMs;
   appId;
   appSecret;
   local;
@@ -587,6 +588,7 @@ var PrimusService = class {
     this.strict = options.strict ?? false;
     this.algoMode = options.algoMode ?? "wasm";
     this.attMode = options.attMode ?? "mpctls";
+    this.timeoutMs = options.timeoutMs ?? DEFAULT_TIMEOUT_MS;
     this.now = options.now ?? (() => Date.now());
     this.local = new LocalAttestor({
       scope: options.scope,
@@ -667,8 +669,19 @@ var PrimusService = class {
       if (Object.keys(input.additionParams).length > 0 && typeof attRequest.setAdditionParams === "function") {
         attRequest.setAdditionParams(JSON.stringify(input.additionParams));
       }
-      const timeout = Math.max(5e3, Math.min(input.timeoutMs, 12e4));
-      const raw = await sdk.startAttestation(attRequest, { timeout });
+      const timeout = Math.max(5e3, Math.min(input.timeoutMs, this.timeoutMs, 12e4));
+      let hardTimer;
+      const raw = await Promise.race([
+        sdk.startAttestation(attRequest, { timeout }),
+        new Promise((_resolve, reject) => {
+          hardTimer = setTimeout(
+            () => reject(new Error(`Primus Network attestation timed out after ${Math.round(timeout / 1e3)}s`)),
+            timeout + 1500
+          );
+        })
+      ]).finally(() => {
+        if (hardTimer) clearTimeout(hardTimer);
+      });
       const attestation = normalizeSdkAttestation(raw, input);
       if (typeof sdk.verifyAttestation === "function" && !sdk.verifyAttestation(attestation)) {
         throw new Error("Primus SDK could not verify the returned attestation");
@@ -786,7 +799,7 @@ function createPrimusServiceFromEnv(scope, env = process.env, overrides = {}) {
     strict: env.PRIMUS_STRICT === "1" || env.PRIMUS_STRICT?.toLowerCase() === "true",
     algoMode,
     attMode,
-    timeoutMs: Number.isFinite(timeout) && timeout > 0 ? timeout : void 0,
+    timeoutMs: Number.isFinite(timeout) && timeout > 0 ? timeout : env.VERCEL ? 18e3 : DEFAULT_TIMEOUT_MS,
     ...overrides
   });
 }
@@ -857,6 +870,16 @@ function normalizeRecipient(raw) {
 function createPrimusApiHandler(options = {}) {
   const primus = options.primus ?? createPrimusServiceFromEnv("aegis");
   const now = options.now ?? (() => Date.now());
+  const CACHE_TTL_MS = 3e4;
+  const responseCache = /* @__PURE__ */ new Map();
+  function getCached(key) {
+    const entry = responseCache.get(key);
+    if (entry && entry.expiresAt > now()) return entry.payload;
+    return null;
+  }
+  function setCached(key, payload) {
+    responseCache.set(key, { expiresAt: now() + CACHE_TTL_MS, payload });
+  }
   const llamaUrl = options.llamaUrl ?? ((key) => `https://coins.llama.fi/prices/current/${key}`);
   const krakenUrl = options.krakenUrl ?? ((pair) => `https://api.kraken.com/0/public/Ticker?pair=${encodeURIComponent(pair)}`);
   const fxUrl = options.fxUrl ?? ((cur) => `https://api.frankfurter.app/latest?from=USD&to=${encodeURIComponent(cur)}`);
@@ -903,6 +926,12 @@ function createPrimusApiHandler(options = {}) {
         sendJson(res, 400, { error: { code: "invalid_recipient", message: "Invalid EVM recipient address." } });
         return;
       }
+      const cacheKey = `credit:${token.id}:${recipient}`;
+      const hit = getCached(cacheKey);
+      if (hit) {
+        sendJson(res, 200, hit);
+        return;
+      }
       try {
         const outcome = await primus.attest({
           request: {
@@ -924,13 +953,15 @@ function createPrimusApiHandler(options = {}) {
         const confidence = Number(parsed.confidence ?? 0);
         const credit = computeInstitutionalTier(token.symbol, priceUsd, confidence);
         const onchain = encodeVaultCalldata(outcome.attestation, "verifyCreditTier");
-        sendJson(res, 200, {
+        const body = {
           ok: true,
           module: "zkCredit",
           collateral: { symbol: token.symbol, name: token.name, priceUsd, confidence },
           credit,
           ...presentOutcome(outcome, onchain)
-        });
+        };
+        setCached(cacheKey, body);
+        sendJson(res, 200, body);
       } catch (error) {
         sendJson(res, 502, {
           error: {
@@ -950,6 +981,12 @@ function createPrimusApiHandler(options = {}) {
       const asset = KRAKEN_ASSETS[assetKey];
       if (!asset) {
         sendJson(res, 404, { error: { code: "unknown_asset", message: "Supported assets: bitcoin, ethereum, solana." } });
+        return;
+      }
+      const cacheKey = `solvency:${asset.id}`;
+      const hit = getCached(cacheKey);
+      if (hit) {
+        sendJson(res, 200, hit);
         return;
       }
       try {
@@ -974,7 +1011,7 @@ function createPrimusApiHandler(options = {}) {
         const liabilityUsd = asset.liabilities * usdPrice;
         const ratioPct = Math.round(asset.reserves / asset.liabilities * 1e3) / 10;
         const onchain = encodeVaultCalldata(outcome.attestation, "logSolvencyProof");
-        sendJson(res, 200, {
+        const body = {
           ok: true,
           module: "ReserveGuard",
           solvency: {
@@ -990,7 +1027,9 @@ function createPrimusApiHandler(options = {}) {
             status: ratioPct >= 100 ? "SOLVENT" : "UNDERCOLLATERALIZED"
           },
           ...presentOutcome(outcome, onchain)
-        });
+        };
+        setCached(cacheKey, body);
+        sendJson(res, 200, body);
       } catch (error) {
         sendJson(res, 502, {
           error: {
@@ -1018,6 +1057,12 @@ function createPrimusApiHandler(options = {}) {
         sendJson(res, 400, { error: { code: "invalid_recipient", message: "Invalid EVM recipient address." } });
         return;
       }
+      const cacheKey = `escrow:${currency}:${recipient}`;
+      const hit = getCached(cacheKey);
+      if (hit) {
+        sendJson(res, 200, hit);
+        return;
+      }
       try {
         const outcome = await primus.attest({
           request: {
@@ -1036,7 +1081,7 @@ function createPrimusApiHandler(options = {}) {
         const parsed = JSON.parse(String(outcome.attestation.data ?? "{}"));
         const rate = Number(parsed.rate ?? 0);
         const onchain = encodeVaultCalldata(outcome.attestation, "releaseMilestoneEscrow");
-        sendJson(res, 200, {
+        const body = {
           ok: true,
           module: "ProofEscrow",
           settlement: {
@@ -1048,7 +1093,9 @@ function createPrimusApiHandler(options = {}) {
             eligibleForRelease: rate > 0
           },
           ...presentOutcome(outcome, onchain)
-        });
+        };
+        setCached(cacheKey, body);
+        sendJson(res, 200, body);
       } catch (error) {
         sendJson(res, 502, {
           error: {
