@@ -970,7 +970,9 @@ export class PrimusService {
         const verification = this.verify(attestation);
         if (!verification.valid) {
           const detail = verification.problems.join("; ") || "verification failed";
-          throw new Error(`returned an attestation that failed verification: ${detail}`);
+          const dataSnippet = attestation.data.slice(0, 160);
+          const resolveSnippet = attestation.reponseResolve.map((r) => `${r.keyName}:${r.parsePath}`).join(",");
+          throw new Error(`returned an attestation that failed verification: ${detail} [data=${dataSnippet} resolves=${resolveSnippet}]`);
         }
         return {
           attestation,

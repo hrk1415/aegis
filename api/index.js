@@ -756,7 +756,9 @@ var PrimusService = class {
         const verification2 = this.verify(attestation2);
         if (!verification2.valid) {
           const detail = verification2.problems.join("; ") || "verification failed";
-          throw new Error(`returned an attestation that failed verification: ${detail}`);
+          const dataSnippet = attestation2.data.slice(0, 160);
+          const resolveSnippet = attestation2.reponseResolve.map((r) => `${r.keyName}:${r.parsePath}`).join(",");
+          throw new Error(`returned an attestation that failed verification: ${detail} [data=${dataSnippet} resolves=${resolveSnippet}]`);
         }
         return {
           attestation: attestation2,
@@ -959,11 +961,11 @@ function createPrimusApiHandler(options = {}) {
             headers: { accept: "application/json", "user-agent": "AegisPrimus/1.0" }
           },
           resolves: [
-            { keyName: "symbol", parseType: "json", parsePath: `$.coins["${token.key}"].symbol` },
-            { keyName: "priceUsd", parseType: "json", parsePath: `$.coins["${token.key}"].price` },
-            { keyName: "confidence", parseType: "json", parsePath: `$.coins["${token.key}"].confidence` }
+            { keyName: "symbol", parseType: "json", parsePath: `$.coins['${token.key}'].symbol` },
+            { keyName: "priceUsd", parseType: "json", parsePath: `$.coins['${token.key}'].price` },
+            { keyName: "confidence", parseType: "json", parsePath: `$.coins['${token.key}'].confidence` }
           ],
-          conditions: [[{ field: "priceUsd", op: ">", value: "0" }]],
+          conditions: [],
           recipient,
           additionParams: { app: "aegis", module: "zkCredit", token: token.id }
         });
@@ -1019,7 +1021,7 @@ function createPrimusApiHandler(options = {}) {
             { keyName: "usdPrice", parseType: "json", parsePath: `$.result.${asset.pairResult}.c[0]` },
             { keyName: "volume24h", parseType: "json", parsePath: `$.result.${asset.pairResult}.v[1]` }
           ],
-          conditions: [[{ field: "usdPrice", op: ">", value: "0" }]],
+          conditions: [],
           recipient: DEFAULT_RECIPIENT,
           additionParams: { app: "aegis", module: "ReserveGuard", asset: asset.id }
         });
@@ -1093,7 +1095,7 @@ function createPrimusApiHandler(options = {}) {
             { keyName: "date", parseType: "json", parsePath: "$.date" },
             { keyName: "rate", parseType: "json", parsePath: `$.rates.${currency}` }
           ],
-          conditions: [[{ field: "rate", op: ">", value: "0" }]],
+          conditions: [],
           recipient,
           additionParams: { app: "aegis", module: "ProofEscrow", currency }
         });

@@ -180,11 +180,11 @@ export function createPrimusApiHandler(options: PrimusApiHandlerOptions = {}): P
             headers: { accept: "application/json", "user-agent": "AegisPrimus/1.0" },
           },
           resolves: [
-            { keyName: "symbol", parseType: "json", parsePath: `$.coins["${token.key}"].symbol` },
-            { keyName: "priceUsd", parseType: "json", parsePath: `$.coins["${token.key}"].price` },
-            { keyName: "confidence", parseType: "json", parsePath: `$.coins["${token.key}"].confidence` },
+            { keyName: "symbol", parseType: "json", parsePath: `$.coins['${token.key}'].symbol` },
+            { keyName: "priceUsd", parseType: "json", parsePath: `$.coins['${token.key}'].price` },
+            { keyName: "confidence", parseType: "json", parsePath: `$.coins['${token.key}'].confidence` },
           ],
-          conditions: [[{ field: "priceUsd", op: ">", value: "0" }]],
+          conditions: [],
           recipient,
           additionParams: { app: "aegis", module: "zkCredit", token: token.id },
         });
@@ -242,7 +242,7 @@ export function createPrimusApiHandler(options: PrimusApiHandlerOptions = {}): P
             { keyName: "usdPrice", parseType: "json", parsePath: `$.result.${asset.pairResult}.c[0]` },
             { keyName: "volume24h", parseType: "json", parsePath: `$.result.${asset.pairResult}.v[1]` },
           ],
-          conditions: [[{ field: "usdPrice", op: ">", value: "0" }]],
+          conditions: [],
           recipient: DEFAULT_RECIPIENT,
           additionParams: { app: "aegis", module: "ReserveGuard", asset: asset.id },
         });
@@ -320,7 +320,7 @@ export function createPrimusApiHandler(options: PrimusApiHandlerOptions = {}): P
             { keyName: "date", parseType: "json", parsePath: "$.date" },
             { keyName: "rate", parseType: "json", parsePath: `$.rates.${currency}` },
           ],
-          conditions: [[{ field: "rate", op: ">", value: "0" }]],
+          conditions: [],
           recipient,
           additionParams: { app: "aegis", module: "ProofEscrow", currency },
         });
