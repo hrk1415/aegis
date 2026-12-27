@@ -123,7 +123,13 @@ export default function App() {
             ? `/api/primus/solvency?asset=${encodeURIComponent(a)}`
             : `/api/primus/escrow?currency=${encodeURIComponent(c)}`;
       const res = await fetch(endpoint);
-      const json = await res.json();
+      const rawText = await res.text();
+      let json: any;
+      try {
+        json = JSON.parse(rawText);
+      } catch {
+        throw new Error(`HTTP ${res.status}: ${rawText.slice(0, 140)}`);
+      }
       if (!res.ok) {
         throw new Error(json?.error?.message ?? `HTTP ${res.status}`);
       }
