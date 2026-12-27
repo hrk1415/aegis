@@ -69,10 +69,10 @@ interface EscrowResponse extends CommonProof {
 }
 
 const CREDIT_OPTIONS = [
-  { id: "weth", symbol: "WETH", name: "Wrapped Ether", source: "DeFiLlama" },
-  { id: "wbtc", symbol: "WBTC", name: "Wrapped Bitcoin", source: "DeFiLlama" },
-  { id: "usdc", symbol: "USDC", name: "USD Coin", source: "DeFiLlama" },
-  { id: "link", symbol: "LINK", name: "Chainlink", source: "DeFiLlama" },
+  { id: "weth", symbol: "WETH", name: "Wrapped Ether", source: "Bitstamp" },
+  { id: "wbtc", symbol: "WBTC", name: "Wrapped Bitcoin", source: "Bitstamp" },
+  { id: "usdc", symbol: "USDC", name: "USD Coin", source: "Bitstamp" },
+  { id: "link", symbol: "LINK", name: "Chainlink", source: "Bitstamp" },
 ] as const;
 
 const SOLVENCY_OPTIONS = [
@@ -217,7 +217,7 @@ export default function App() {
     : "";
 
   const activeSourceLabel =
-    tab === "credit" ? "coins.llama.fi" : tab === "solvency" ? "api.kraken.com" : "api.frankfurter.dev";
+    tab === "credit" ? "bitstamp.net" : tab === "solvency" ? "api.kraken.com" : "api.frankfurter.dev";
 
   const activeContractFn =
     tab === "credit"
@@ -524,7 +524,7 @@ export default function App() {
 
                 <div className="gauge-panel">
                   <div className="gauge-head">
-                    <h3 className="gauge-title">DeFiLlama Oracle Confidence Score</h3>
+                    <h3 className="gauge-title">Bitstamp Orderbook Confidence Score</h3>
                     <span className="gauge-readout">
                       {(creditData.collateral.confidence * 100).toFixed(1)}% / 100%
                     </span>
@@ -761,7 +761,7 @@ export default function App() {
             <span className="pipe-num">01</span>
             <div>
               <h3 className="pipe-title">Live Institutional Source</h3>
-              <p className="pipe-desc">Fetches real data from DeFiLlama, Kraken, and European Central Bank APIs.</p>
+              <p className="pipe-desc">Fetches real data from Bitstamp, Kraken, and European Central Bank APIs.</p>
             </div>
           </div>
           <div className="pipe-step">

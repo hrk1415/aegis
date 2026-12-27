@@ -9,7 +9,7 @@ Aegis brings verifiable offchain institutional finance onto EVM smart contracts 
 ## Core Modules
 
 1. **zkCredit Underwriting (`GET /api/primus/credit?token=weth`)**
-   - Attests live collateral prices and confidence scores (`WETH`, `WBTC`, `USDC`, `LINK`) from **DeFiLlama Coins API** (`coins.llama.fi`).
+   - Attests live collateral prices and bid/ask liquidity confidence (`WETH`, `WBTC`, `USDC`, `LINK`) from **Bitstamp Institutional Spot API** (`www.bitstamp.net`).
    - Computes deterministic institutional underwriting tiers (`Tier A` / `Tier B` / `Tier C`), collateral ratios, and a privacy-preserving SHA-256 blinded commitment.
    - Encodes EVM calldata for `AegisVerifier.verifyCreditTier(Attestation)`.
 
@@ -19,7 +19,7 @@ Aegis brings verifiable offchain institutional finance onto EVM smart contracts 
    - Encodes EVM calldata for `AegisVerifier.logSolvencyProof(Attestation)`.
 
 3. **ProofEscrow — ECB FX Settlement (`GET /api/primus/escrow?currency=EUR`)**
-   - Attests official **European Central Bank (ECB)** FX rates (`USD/EUR`, `GBP`, `JPY`, `CHF`, `CAD`) via `api.frankfurter.app`.
+   - Attests official **European Central Bank (ECB)** FX rates (`USD/EUR`, `GBP`, `JPY`, `CHF`, `CAD`) via `api.frankfurter.dev`.
    - Computes settled cross-border notional payouts and encodes EVM calldata for `AegisVerifier.releaseMilestoneEscrow(Attestation)`.
 
 ---
@@ -37,7 +37,7 @@ Aegis brings verifiable offchain institutional finance onto EVM smart contracts 
 | Endpoint | Description |
 | --- | --- |
 | `GET /api/primus/status` | Attestor configuration, `attMode` (`mpctls`), `algoMode`, and PADO addresses |
-| `GET /api/primus/credit?token=weth` | Attested DeFiLlama collateral tier, commitment, and `verifyCreditTier` calldata |
+| `GET /api/primus/credit?token=weth` | Attested Bitstamp collateral tier, commitment, and `verifyCreditTier` calldata |
 | `GET /api/primus/solvency?asset=bitcoin` | Attested Kraken spot reserve valuation and `logSolvencyProof` calldata |
 | `GET /api/primus/escrow?currency=EUR` | Attested ECB FX settlement rate and `releaseMilestoneEscrow` calldata |
 

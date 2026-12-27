@@ -14,25 +14,25 @@ const DEFAULT_RECIPIENT = "0x00000000000000000000000000000000000000aa";
 export const COLLATERAL_TOKENS: Record<string, { id: string; key: string; symbol: string; name: string }> = {
   weth: {
     id: "weth",
-    key: "ethereum:0xC02aaA39b223FE8D0A0e5C4F27eAD9083C756Cc2",
+    key: "ethusd",
     symbol: "WETH",
     name: "Wrapped Ether",
   },
   wbtc: {
     id: "wbtc",
-    key: "ethereum:0x2260FAC5E5542a773Aa44fBCfeDf7C193bc2C599",
+    key: "btcusd",
     symbol: "WBTC",
     name: "Wrapped Bitcoin",
   },
   usdc: {
     id: "usdc",
-    key: "ethereum:0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB48",
+    key: "usdcusd",
     symbol: "USDC",
     name: "USD Coin",
   },
   link: {
     id: "link",
-    key: "ethereum:0x514910771AF9Ca656af840dff83E8264EcF986CA",
+    key: "linkusd",
     symbol: "LINK",
     name: "Chainlink",
   },
@@ -112,7 +112,7 @@ export function createPrimusApiHandler(options: PrimusApiHandlerOptions = {}): P
     responseCache.set(key, { expiresAt: now() + CACHE_TTL_MS, payload });
   }
   const llamaUrl =
-    options.llamaUrl ?? ((key: string) => `https://coins.llama.fi/prices/current/${key}`);
+    options.llamaUrl ?? ((pair: string) => `https://www.bitstamp.net/api/v2/ticker/${encodeURIComponent(pair)}/`);
   const krakenUrl =
     options.krakenUrl ?? ((pair: string) => `https://api.kraken.com/0/public/Ticker?pair=${encodeURIComponent(pair)}`);
   const fxUrl =
@@ -139,7 +139,7 @@ export function createPrimusApiHandler(options: PrimusApiHandlerOptions = {}): P
       sendJson(res, 200, {
         ...primus.status(),
         suite: "Aegis Institutional Finance",
-        modules: ["zkCredit (DeFiLlama)", "ReserveGuard (Kraken)", "ProofEscrow (ECB FX)"],
+        modules: ["zkCredit (Bitstamp)", "ReserveGuard (Kraken)", "ProofEscrow (ECB FX)"],
         clientSdk: "@primuslabs/zktls-js-sdk",
         contractsPackage: "@primuslabs/zktls-contracts",
       });
@@ -180,9 +180,9 @@ export function createPrimusApiHandler(options: PrimusApiHandlerOptions = {}): P
             headers: { accept: "application/json", "user-agent": "AegisPrimus/1.0" },
           },
           resolves: [
-            { keyName: "symbol", parseType: "json", parsePath: `$.coins['${token.key}'].symbol` },
-            { keyName: "priceUsd", parseType: "json", parsePath: `$.coins['${token.key}'].price` },
-            { keyName: "confidence", parseType: "json", parsePath: `$.coins['${token.key}'].confidence` },
+            { keyName: "priceUsd", parseType: "json", parsePath: "$.last" },
+            { keyName: "bid", parseType: "json", parsePath: "$.bid" },
+            { keyName: "ask", parseType: "json", parsePath: "$.ask" },
           ],
           conditions: [],
           recipient,
@@ -190,7 +190,11 @@ export function createPrimusApiHandler(options: PrimusApiHandlerOptions = {}): P
         });
         const parsed = JSON.parse(String(outcome.attestation.data ?? "{}")) as Record<string, unknown>;
         const priceUsd = Number(parsed.priceUsd ?? 0);
-        const confidence = Number(parsed.confidence ?? 0);
+        const bid = Number(parsed.bid ?? priceUsd);
+        const ask = Number(parsed.ask ?? priceUsd);
+        const spreadRatio = priceUsd > 0 ? Math.abs(ask - bid) / priceUsd : 1;
+        const confidence =
+          priceUsd > 0 ? Math.round(Math.max(0.5, Math.min(0.99, 1 - spreadRatio * 10)) * 1000) / 1000 : 0;
         const credit = computeInstitutionalTier(token.symbol, priceUsd, confidence);
         const onchain = encodeVaultCalldata(outcome.attestation, "verifyCreditTier");
 

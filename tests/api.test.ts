@@ -1,7 +1,7 @@
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { createServer, type Server } from "node:http";
 import type { AddressInfo } from "node:net";
-import { COLLATERAL_TOKENS, computeInstitutionalTier, createPrimusServer } from "../server/api";
+import { computeInstitutionalTier, createPrimusServer } from "../server/api";
 import { encodeAttestation, evaluateConditions, PrimusService, verifyPrimusAttestation } from "../server/primus";
 import { utils } from "ethers";
 
@@ -29,9 +29,9 @@ beforeAll(async () => {
     if (url.startsWith("/llama/")) {
       res.end(
         JSON.stringify({
-          coins: {
-            [COLLATERAL_TOKENS.weth.key]: { symbol: "WETH", price: 1580, confidence: 0.99 },
-          },
+          last: "1580.00",
+          bid: "1579.90",
+          ask: "1580.10",
         }),
       );
       return;
@@ -67,7 +67,7 @@ describe("Aegis institutional API", () => {
     expect(computeInstitutionalTier("WETH", 1580, 0.7).tier).toBe("Tier C");
   });
 
-  it("attests DeFiLlama collateral and encodes verifyCreditTier calldata", async () => {
+  it("attests Bitstamp collateral and encodes verifyCreditTier calldata", async () => {
     const res = await fetch(`${apiUrl}/api/primus/credit?token=weth`);
     expect(res.status).toBe(200);
     const body = (await res.json()) as {
