@@ -48,7 +48,6 @@ export const LOCAL_ATTESTOR_URL = "local://primus-format-attestor";
 
 const DEFAULT_TIMEOUT_MS = 60_000;
 const LOCAL_FETCH_TIMEOUT_MS = 20_000;
-const TRANSIENT_BLOCK_MS = 30_000;
 const MAX_RESPONSE_BYTES = 1_000_000;
 const HTTP_METHODS = new Set(["GET", "POST", "PUT", "PATCH", "DELETE", "HEAD"]);
 
