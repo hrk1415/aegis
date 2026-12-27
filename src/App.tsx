@@ -302,7 +302,7 @@ export default function App() {
             </div>
             <div className="metric">
               <div className="metric-label">Blinded Commitment</div>
-              <div className="metric-value">{shortHex(creditData.credit.commitment)}</div>
+              <div className="metric-value metric-value-compact">{shortHex(creditData.credit.commitment)}</div>
               <div className="metric-sub">DeFiLlama Confidence Proof</div>
             </div>
           </div>
