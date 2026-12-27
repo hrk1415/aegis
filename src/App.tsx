@@ -217,7 +217,7 @@ export default function App() {
     : "";
 
   const activeSourceLabel =
-    tab === "credit" ? "coins.llama.fi" : tab === "solvency" ? "api.kraken.com" : "api.frankfurter.app";
+    tab === "credit" ? "coins.llama.fi" : tab === "solvency" ? "api.kraken.com" : "api.frankfurter.dev";
 
   const activeContractFn =
     tab === "credit"

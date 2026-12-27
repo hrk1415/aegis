@@ -116,7 +116,7 @@ export function createPrimusApiHandler(options: PrimusApiHandlerOptions = {}): P
   const krakenUrl =
     options.krakenUrl ?? ((pair: string) => `https://api.kraken.com/0/public/Ticker?pair=${encodeURIComponent(pair)}`);
   const fxUrl =
-    options.fxUrl ?? ((cur: string) => `https://api.frankfurter.app/latest?from=USD&to=${encodeURIComponent(cur)}`);
+    options.fxUrl ?? ((cur: string) => `https://api.frankfurter.dev/v1/latest?from=USD&to=${encodeURIComponent(cur)}`);
 
   function presentOutcome(outcome: AttestOutcome, onchain: VaultCalldataPayload) {
     return {

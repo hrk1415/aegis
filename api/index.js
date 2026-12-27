@@ -55,7 +55,6 @@ var LOCAL_ATTESTOR_LABEL = "Local Primus-format attestor (demo)";
 var LOCAL_ATTESTOR_URL = "local://primus-format-attestor";
 var DEFAULT_TIMEOUT_MS = 6e4;
 var LOCAL_FETCH_TIMEOUT_MS = 2e4;
-var TRANSIENT_BLOCK_MS = 3e4;
 var MAX_RESPONSE_BYTES = 1e6;
 var HTTP_METHODS = /* @__PURE__ */ new Set(["GET", "POST", "PUT", "PATCH", "DELETE", "HEAD"]);
 var AttestorError = class extends Error {
@@ -718,7 +717,7 @@ var PrimusService = class {
   noteNetworkFailure(error) {
     const reason = describeError(error);
     this.blockedReason = `Primus Network: ${reason}`;
-    this.blockedUntil = isCredentialFailure(error) ? Number.POSITIVE_INFINITY : this.now() + TRANSIENT_BLOCK_MS;
+    this.blockedUntil = isCredentialFailure(error) ? Number.POSITIVE_INFINITY : 0;
     if (/timed out|00002|00000|00003/i.test(reason)) {
       void this.close();
     }
@@ -885,7 +884,7 @@ function createPrimusApiHandler(options = {}) {
   }
   const llamaUrl = options.llamaUrl ?? ((key) => `https://coins.llama.fi/prices/current/${key}`);
   const krakenUrl = options.krakenUrl ?? ((pair) => `https://api.kraken.com/0/public/Ticker?pair=${encodeURIComponent(pair)}`);
-  const fxUrl = options.fxUrl ?? ((cur) => `https://api.frankfurter.app/latest?from=USD&to=${encodeURIComponent(cur)}`);
+  const fxUrl = options.fxUrl ?? ((cur) => `https://api.frankfurter.dev/v1/latest?from=USD&to=${encodeURIComponent(cur)}`);
   function presentOutcome(outcome, onchain) {
     return {
       attestation: outcome.attestation,

@@ -923,7 +923,7 @@ export class PrimusService {
   private noteNetworkFailure(error: unknown): void {
     const reason = describeError(error);
     this.blockedReason = `Primus Network: ${reason}`;
-    this.blockedUntil = isCredentialFailure(error) ? Number.POSITIVE_INFINITY : this.now() + TRANSIENT_BLOCK_MS;
+    this.blockedUntil = isCredentialFailure(error) ? Number.POSITIVE_INFINITY : 0;
     if (/timed out|00002|00000|00003/i.test(reason)) {
       void this.close();
     }
