@@ -14,6 +14,7 @@ type TabId = "credit" | "solvency" | "escrow";
 interface CommonProof {
   mode: "primus-network" | "local";
   modeLabel: string;
+  fallbackReason?: string | null;
   attestorAddress: string;
   attestedAt: string;
   verification: { valid: boolean; signer: string | null };
@@ -383,7 +384,9 @@ export default function App() {
               </div>
               <div>
                 <dt>Mode</dt>
-                <dd>{activeProof.mode === "primus-network" ? "Primus Network" : "Local Demo"}</dd>
+                <dd title={activeProof.fallbackReason ?? activeProof.modeLabel}>
+                  {activeProof.mode === "primus-network" ? "Primus Network" : "Local Demo"}
+                </dd>
               </div>
             </dl>
 
